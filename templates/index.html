@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShortFeed — Video Share</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #111; color: #fff; margin: 0; padding: 20px; }
+    .container { max-width: 480px; margin: auto; }
+    .card { background: #1e1e1e; border-radius: 12px; padding: 14px; margin-bottom: 18px; }
+    video { width: 100%; border-radius: 8px; background: #000; max-height: 520px; }
+    input, button { padding: 8px 12px; margin: 6px 4px 6px 0; border-radius: 6px; border: none; }
+    button { background: #ff2b55; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ShortFeed</h1>
+    <form id="videoForm" class="card">
+      <h3>Share Video URL</h3>
+      <input id="titleInput" type="text" placeholder="Video title" required />
+      <input id="urlInput" type="url" placeholder="https://.../video.mp4" required />
+      <button type="submit">Post</button>
+    </form>
+
+    <div id="feed">
+      {% for v in videos %}
+      <div class="card">
+        <h3>{{ v.title }}</h3>
+        <video controls playsinline loop src="{{ v.url }}"></video>
+        <div>
+          <button onclick="likeVideo({{ v.id }})">Like (<span id="likes-{{ v.id }}">{{ v.likes }}</span>)</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("videoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("titleInput").value;
+      const url = document.getElementById("urlInput").value;
+      const res = await fetch("/api/videos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, url })
+      });
+      if (res.ok) window.location.reload();
+    });
+
+    async function likeVideo(id) {
+      const res = await fetch(`/api/videos/${id}/like`, { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById(`likes-${id}`).textContent = data.likes;
+      }
+    }
+  </script>
+</body>
+</html>
